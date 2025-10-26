@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: legacy
+    app.kubernetes.io/part-of: legacy-stack
+    component: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: legacy
+      component: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: legacy
+        app.kubernetes.io/part-of: legacy-stack
+        component: web
+    spec:
+      initContainers:
+        - name: init-public-dir
+          image: php:7.4-apache
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -euo pipefail
+              mkdir -p /var/www/html/public
+              cat <<'SCRIPT' > /var/www/html/public/index.php
+              <?php http_response_code(200); echo "OK"; ?>
+              SCRIPT
+              chown -R 33:33 /var/www/html
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+          volumeMounts:
+            - name: web-data
+              mountPath: /var/www/html
+      containers:
+        - name: web
+          image: php:7.4-apache
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TZ
+              value: ${TZ}
+            - name: PHP_MEMORY_LIMIT
+              value: ${PHP_MEMORY_LIMIT}
+            - name: PHP_UPLOAD_MAX_FILESIZE
+              value: ${PHP_UPLOAD_MAX_FILESIZE}
+            - name: PHP_POST_MAX_SIZE
+              value: ${PHP_POST_MAX_SIZE}
+          ports:
+            - containerPort: 80
+              name: http
+          securityContext:
+            runAsUser: 33
+            runAsGroup: 33
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - NET_BIND_SERVICE
+          resources:
+            requests:
+              cpu: ${WEB_REQUESTS_CPU}
+              memory: ${WEB_REQUESTS_MEM}
+            limits:
+              cpu: ${WEB_LIMITS_CPU}
+              memory: ${WEB_LIMITS_MEM}
+          volumeMounts:
+            - name: web-data
+              mountPath: /var/www/html
+            - name: apache-vhost
+              mountPath: /etc/apache2/sites-available/000-default.conf
+              subPath: default.conf
+            - name: php-ini
+              mountPath: /usr/local/etc/php/conf.d/custom.ini
+              subPath: php.ini
+          livenessProbe:
+            httpGet:
+              path: ${HEALTHCHECK_PATH}
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: ${HEALTHCHECK_PATH}
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+      volumes:
+        - name: web-data
+          ${WEB_VOLUME_SOURCE}
+        - name: apache-vhost
+          configMap:
+            name: apache-vhost
+            items:
+              - key: default.conf
+                path: default.conf
+        - name: php-ini
+          configMap:
+            name: php-ini
+            items:
+              - key: php.ini
+                path: php.ini

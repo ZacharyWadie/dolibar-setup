@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: legacy
+    app.kubernetes.io/part-of: legacy-stack
+    component: db
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ${STORAGE_CLASS}
+  resources:
+    requests:
+      storage: ${PVC_DB_SIZE}
