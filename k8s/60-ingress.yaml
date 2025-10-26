@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: legacy
+    app.kubernetes.io/part-of: legacy-stack
+    component: web
+  annotations:
+${INGRESS_ANNOTATIONS}
+spec:
+  ingressClassName: ${INGRESS_CLASS}
+  rules:
+    - host: ${DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  name: http
+${INGRESS_TLS_SECTION}

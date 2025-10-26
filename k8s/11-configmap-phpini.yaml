@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: php-ini
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: legacy
+    app.kubernetes.io/part-of: legacy-stack
+    component: web
+data:
+  php.ini: |
+    memory_limit = ${PHP_MEMORY_LIMIT}
+    upload_max_filesize = ${PHP_UPLOAD_MAX_FILESIZE}
+    post_max_size = ${PHP_POST_MAX_SIZE}
+    date.timezone = ${TZ}

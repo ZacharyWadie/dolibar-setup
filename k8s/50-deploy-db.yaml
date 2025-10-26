@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: legacy
+    app.kubernetes.io/part-of: legacy-stack
+    component: db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: legacy
+      component: db
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: legacy
+        app.kubernetes.io/part-of: legacy-stack
+        component: db
+    spec:
+      containers:
+        - name: mariadb
+          image: mariadb:10.5
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--character-set-server=utf8mb4"
+            - "--collation-server=utf8mb4_unicode_ci"
+          envFrom:
+            - secretRef:
+                name: db-credentials
+          ports:
+            - containerPort: 3306
+              name: mysql
+          resources:
+            requests:
+              cpu: ${DB_REQUESTS_CPU}
+              memory: ${DB_REQUESTS_MEM}
+            limits:
+              cpu: ${DB_LIMITS_CPU}
+              memory: ${DB_LIMITS_MEM}
+          volumeMounts:
+            - name: db-data
+              mountPath: /var/lib/mysql
+          livenessProbe:
+            tcpSocket:
+              port: mysql
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: mysql
+            initialDelaySeconds: 30
+            periodSeconds: 10
+      volumes:
+        - name: db-data
+          persistentVolumeClaim:
+            claimName: db-data
