@@ -22,7 +22,8 @@ spec:
     spec:
       initContainers:
         - name: init-public-dir
-          image: php:7.4-apache
+          image: php:7.0-apache
+          imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
             - -c
@@ -41,7 +42,7 @@ spec:
               mountPath: /var/www/html
       containers:
         - name: web
-          image: php:7.4-apache
+          image: php:7.0-apache
           imagePullPolicy: IfNotPresent
           env:
             - name: TZ
